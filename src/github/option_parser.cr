@@ -126,28 +126,47 @@ class GitHub
     end
   end
 
+  # Raised for a non 2xx response. The text is the output to print for it.
+  class ResponseError < CLI::Error
+    getter text : String
+
+    def initialize(@text = "")
+      super(nil, 1)
+    end
+  end
+
   # Renders a response, or raises if its status is not 2xx. If the head is
-  # selected, prints the response before it raises.
+  # selected, the error contains the rendered response.
   private def render!(response : HTTP::Client::Response, show : Show) : String
     text = render(response, show)
     return text if response.status.success?
-    output << text unless show.body?
-    raise CLI::Error.new(nil, 1)
+    raise ResponseError.new(show.body? ? "" : text)
   end
 
-  # Runs a block for each item in parallel, returning results
-  # in the original order. For a single item, runs inline.
-  private def parallel(items : Array(String), &block : String -> String) : Array(String)
-    return items.map { |item| block.call(item) } if items.size <= 1
-    results = Array(String).new(items.size, "")
-    WaitGroup.wait do |group|
-      items.each_with_index do |item, i|
-        group.spawn do
-          results[i] = block.call(item)
-        end
+  # Runs a block for each item in parallel, and prints the results in the
+  # original order. If a block raises, still prints the other results, then
+  # raises the first error. For a single item, runs inline.
+  private def parallel(items : Array(String), &block : String -> String) : Nil
+    results = Array(String | Exception).new(items.size, "")
+    run = ->(item : String, i : Int32) do
+      results[i] = block.call(item)
+  rescue ex
+    results[i] = ex
+    end
+    if items.size <= 1
+      items.each_with_index { |item, i| run.call(item, i) }
+    else
+      WaitGroup.wait do |group|
+        items.each_with_index { |item, i| group.spawn { run.call(item, i) } }
       end
     end
-    results
+    results.each do |result|
+      case result
+      when String        then output << result
+      when ResponseError then output << result.text
+      end
+    end
+    results.each { |result| raise result if result.is_a?(Exception) }
   end
 
   getter option_parser do
@@ -217,9 +236,9 @@ class GitHub
         show = Show::Body
         op.banner = <<-EOT
         Usage: #{prog} get [options] RESOURCES -- FILTERS
-            Gets resources from the server sequentially. Common filters can be
+            Gets resources from the server in parallel. Common filters can be
             specified after '--', in the form NAME=VALUE. Each response body is
-            printed to standard out. Stops and exits non-zero if a request gets
+            printed to standard out, in order. Exits non-zero if a request gets
             a non 2xx response. With --head, sends HEAD requests.
         Examples:
             # Get the authenticated user
@@ -248,14 +267,14 @@ class GitHub
             else
               render!(show.head? ? head(resource, q) : get(resource, q), show)
             end
-          end.each(&.to_s(output))
+          end
         end
       end
       op.on "post", "creates resources" do
         show = Show::Body
         op.banner = <<-EOT
         Usage: #{prog} post [options] PATHS -- ATTRIBUTES
-            Creates resources on the server sequentially, one at each path.
+            Creates resources on the server in parallel, one at each path.
             Common attributes are specified after '--', in the form NAME=VALUE.
             If no attributes are given, reads a JSON body from standard input.
         Examples:
@@ -271,7 +290,7 @@ class GitHub
           b = resolve_body(xargs, input)
           parallel(args) do |resource|
             render!(post(resource, b), show)
-          end.each(&.to_s(output))
+          end
         end
       end
       op.on "put", "creates/replaces resources" do
@@ -287,7 +306,7 @@ class GitHub
           b = resolve_body(xargs, input)
           parallel(args) do |resource|
             render!(put(resource, b), show)
-          end.each(&.to_s(output))
+          end
         end
       end
       op.on "patch", "modifies resources" do
@@ -303,7 +322,7 @@ class GitHub
           b = resolve_body(xargs, input)
           parallel(args) do |resource|
             render!(patch(resource, b), show)
-          end.each(&.to_s(output))
+          end
         end
       end
       op.on "delete", "deletes resources" do
@@ -318,7 +337,7 @@ class GitHub
           parallel(args) do |resource|
             text = render!(delete(resource), show)
             show.body? ? "" : text
-          end.each(&.to_s(output))
+          end
         end
       end
       op.on "push", "pushes to the remote, optionally creating the repo" do
@@ -530,7 +549,7 @@ class GitHub
               response = get("repos/#{full_name}/issues/#{number}")
               raise CLI::Error.new(nil, 1) unless response.status.success?
               response.body
-            end.each(&.to_s(output))
+            end
           end
         end
       end

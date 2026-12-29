@@ -403,6 +403,23 @@ describe GitHub do
       run.call(["get", "missing"]).should eq({1, "", ""})
     end
 
+    %w(get post put patch).each do |method|
+      it "fails for #{method} if one of many requests fails, and prints the others" do
+        run.call([method, "a", "missing", "b"]).should eq({1, %({"path":"/a"}{"path":"/b"}), ""})
+      end
+    end
+
+    it "fails for delete if one of many requests fails" do
+      run.call(["delete", "a", "missing", "b"]).should eq({1, "", ""})
+    end
+
+    it "prints many responses in order when one fails" do
+      code, stdout, stderr = run.call(["get", "-i", "a", "missing", "b"])
+      code.should eq 1
+      stderr.should be_empty
+      stdout.scan(/HTTP\/1\.1 (\d+)/).map(&.[1]).should eq %w(200 404 200)
+    end
+
     it "rejects --all" do
       code, stdout, stderr = run.call(["get", "-a", "-i", "foo"])
       code.should eq 1
