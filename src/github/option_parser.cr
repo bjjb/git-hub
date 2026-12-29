@@ -98,6 +98,43 @@ class GitHub
     end
   end
 
+  # The parts of a response to print.
+  enum Show
+    Body
+    Head
+    All
+  end
+
+  # Adds the options that select the parts of a response to print.
+  private def show_options(op : OptionParser, &block : Show ->)
+    op.on("-i", "--include", "print the response headers and the body") { block.call(Show::All) }
+    op.on("-I", "--head", "print only the response headers") { block.call(Show::Head) }
+  end
+
+  # Returns the selected parts of a response as text. Lines in the head end
+  # with LF, not CRLF, so that text tools can read them.
+  private def render(response : HTTP::Client::Response, show : Show) : String
+    String.build do |io|
+      unless show.body?
+        io.puts "#{response.version} #{response.status_code} #{response.status_message}".rstrip
+        response.headers.each do |name, values|
+          values.each { |value| io.puts "#{name}: #{value}" }
+        end
+        io.puts
+      end
+      io << response.body unless show.head?
+    end
+  end
+
+  # Renders a response, or raises if its status is not 2xx. If the head is
+  # selected, prints the response before it raises.
+  private def render!(response : HTTP::Client::Response, show : Show) : String
+    text = render(response, show)
+    return text if response.status.success?
+    output << text unless show.body?
+    raise CLI::Error.new(nil, 1)
+  end
+
   # Runs a block for each item in parallel, returning results
   # in the original order. For a single item, runs inline.
   private def parallel(items : Array(String), &block : String -> String) : Array(String)
@@ -177,12 +214,13 @@ class GitHub
       end
       op.on "get", "gets resource" do
         all = false
+        show = Show::Body
         op.banner = <<-EOT
         Usage: #{prog} get [options] RESOURCES -- FILTERS
             Gets resources from the server sequentially. Common filters can be
             specified after '--', in the form NAME=VALUE. Each response body is
             printed to standard out. Stops and exits non-zero if a request gets
-            a non 2xx response.
+            a non 2xx response. With --head, sends HEAD requests.
         Examples:
             # Get the authenticated user
             #{prog} get user | jq .login
@@ -192,10 +230,15 @@ class GitHub
 
             # List all issues
             #{prog} get -a repos/owner/repo/issues | jq '.[].title'
+
+            # See when the token expires
+            #{prog} get -I user | grep -i expiration
         Options:
         EOT
         op.on("-a", "--all", "fetch all pages") { all = true }
+        show_options(op) { |value| show = value }
         op.unknown_args do |args, xargs|
+          raise CLI::Error.new("Cannot use --all with --include or --head") if all && !show.body?
           q = GitHub.parse_assignments(xargs, {} of String => Array(String))
           parallel(args) do |resource|
             if all
@@ -203,16 +246,15 @@ class GitHub
               self.paginate(resource, q).each.to_json(io)
               io.to_s
             else
-              response = get(resource, q)
-              raise CLI::Error.new(nil, 1) unless response.status.success?
-              response.body
+              render!(show.head? ? head(resource, q) : get(resource, q), show)
             end
           end.each(&.to_s(output))
         end
       end
       op.on "post", "creates resources" do
+        show = Show::Body
         op.banner = <<-EOT
-        Usage: #{prog} post PATHS -- ATTRIBUTES
+        Usage: #{prog} post [options] PATHS -- ATTRIBUTES
             Creates resources on the server sequentially, one at each path.
             Common attributes are specified after '--', in the form NAME=VALUE.
             If no attributes are given, reads a JSON body from standard input.
@@ -224,59 +266,59 @@ class GitHub
             #{prog} post repos/owner/repo/issues -- title=Bug
         Options:
         EOT
+        show_options(op) { |value| show = value }
         op.unknown_args do |args, xargs|
           b = resolve_body(xargs, input)
           parallel(args) do |resource|
-            response = post(resource, b)
-            raise CLI::Error.new(nil, 1) unless response.status.success?
-            response.body
+            render!(post(resource, b), show)
           end.each(&.to_s(output))
         end
       end
       op.on "put", "creates/replaces resources" do
+        show = Show::Body
         op.banner = <<-EOT
-        Usage: #{prog} put PATHS -- ATTRIBUTES
+        Usage: #{prog} put [options] PATHS -- ATTRIBUTES
             Creates or replaces resources on the server. If no attributes are
             given, reads a JSON body from standard input.
         Options:
         EOT
+        show_options(op) { |value| show = value }
         op.unknown_args do |args, xargs|
           b = resolve_body(xargs, input)
           parallel(args) do |resource|
-            response = put(resource, b)
-            raise CLI::Error.new(nil, 1) unless response.status.success?
-            response.body
+            render!(put(resource, b), show)
           end.each(&.to_s(output))
         end
       end
       op.on "patch", "modifies resources" do
+        show = Show::Body
         op.banner = <<-EOT
-        Usage: #{prog} patch PATHS -- CHANGES
+        Usage: #{prog} patch [options] PATHS -- CHANGES
             Modifies resources on the server. If no changes are given, reads
             a JSON body from standard input.
         Options:
         EOT
+        show_options(op) { |value| show = value }
         op.unknown_args do |args, xargs|
           b = resolve_body(xargs, input)
           parallel(args) do |resource|
-            response = patch(resource, b)
-            raise CLI::Error.new(nil, 1) unless response.status.success?
-            response.body
+            render!(patch(resource, b), show)
           end.each(&.to_s(output))
         end
       end
       op.on "delete", "deletes resources" do
+        show = Show::Body
         op.banner = <<-EOT
-        Usage: #{prog} delete PATHS
+        Usage: #{prog} delete [options] PATHS
             Deletes resources from the server, one for each path.
         Options:
         EOT
+        show_options(op) { |value| show = value }
         op.unknown_args do |args, _|
           parallel(args) do |resource|
-            response = delete(resource)
-            raise CLI::Error.new(nil, 1) unless response.status.success?
-            ""
-          end
+            text = render!(delete(resource), show)
+            show.body? ? "" : text
+          end.each(&.to_s(output))
         end
       end
       op.on "push", "pushes to the remote, optionally creating the repo" do

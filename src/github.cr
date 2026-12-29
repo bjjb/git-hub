@@ -45,6 +45,11 @@ class GitHub
     @rest.get(resource, form)
   end
 
+  # Gets only the status and headers of a resource.
+  def head(resource, form = {} of String => Array(String))
+    @rest.head(resource, form)
+  end
+
   # Creates a new resource.
   def post(collection, body : String | Bytes | IO | Nil)
     @rest.post(collection, body)

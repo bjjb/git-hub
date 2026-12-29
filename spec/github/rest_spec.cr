@@ -15,7 +15,7 @@ describe GitHub::REST do
                       when "DELETE" then HTTP::Status::NO_CONTENT
                       else               HTTP::Status::OK
                       end
-    next if method == "DELETE"
+    next if method.in?("DELETE", "HEAD")
     {method: method, uri: uri.to_s, headers: headers, body: body}.to_json(response)
   end
   addr = server.bind_unused_port
@@ -55,6 +55,18 @@ describe GitHub::REST do
       json = JSON.parse(response.body)
       json["uri"].as_s.should contain "bar=1"
       json["uri"].as_s.should contain "baz=2"
+    end
+  end
+
+  describe "#head" do
+    it "gets the status and headers without a body" do
+      response = rest.head("foo")
+      response.status.should eq HTTP::Status::OK
+      response.body.should be_empty
+    end
+
+    it "accepts a query" do
+      rest.head("foo", "bar=1").status.should eq HTTP::Status::OK
     end
   end
 

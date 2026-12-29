@@ -36,6 +36,16 @@ class GitHub::REST
     throttle(&.get(uri(resource, query(query))))
   end
 
+  # Gets only the status and headers for the given resource.
+  def head(resource)
+    throttle(&.head(uri(resource)))
+  end
+
+  # Gets only the status and headers, with query params.
+  def head(resource, query)
+    throttle(&.head(uri(resource, query(query))))
+  end
+
   # Creates a new resource and returns the response.
   def post(collection, body)
     throttle { |http| http.post(uri(collection), body: body(body)) }

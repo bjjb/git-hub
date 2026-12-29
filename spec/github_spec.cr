@@ -342,6 +342,75 @@ describe GitHub do
     end
   end
 
+  describe "#run with --include or --head" do
+    show_server = HTTP::Server.new do |context|
+      request, response = context.request, context.response
+      response.headers["X-Method"] = request.method
+      response.status = HTTP::Status::NOT_FOUND if request.path == "/missing"
+      response.print %({"path":"#{request.path}"}) unless request.method == "HEAD"
+    end
+    show_gh = GitHub.new(URI.parse("http://#{show_server.bind_unused_port}"), -> { "abc123" })
+    show_wg = WaitGroup.new
+
+    before_all { show_wg.spawn { show_server.listen } }
+    after_all { show_server.close; show_wg.wait }
+
+    run = ->(args : Array(String)) do
+      stdout, stderr = IO::Memory.new, IO::Memory.new
+      code = show_gh.run(args, input: IO::Memory.new, output: stdout, error: stderr)
+      {code, stdout.to_s, stderr.to_s}
+    end
+
+    %w(get post put patch delete).each do |method|
+      it "prints the headers and the body for #{method} -i" do
+        code, stdout, _ = run.call([method, "-i", "foo"])
+        code.should eq 0
+        head, _, body = stdout.partition("\n\n")
+        head.should start_with "HTTP/1.1 200 OK\n"
+        head.should contain "X-Method: #{method.upcase}"
+        body.should eq %({"path":"/foo"})
+      end
+    end
+
+    %w(post put patch delete).each do |method|
+      it "prints only the headers for #{method} -I" do
+        code, stdout, _ = run.call([method, "-I", "foo"])
+        code.should eq 0
+        stdout.should contain "X-Method: #{method.upcase}"
+        stdout.should end_with "\n\n"
+      end
+    end
+
+    it "sends a HEAD request for get -I" do
+      code, stdout, _ = run.call(["get", "-I", "foo"])
+      code.should eq 0
+      stdout.should contain "X-Method: HEAD"
+      stdout.should end_with "\n\n"
+    end
+
+    it "prints no headers by default" do
+      run.call(["get", "foo"]).should eq({0, %({"path":"/foo"}), ""})
+    end
+
+    it "prints the response and fails for a non 2xx status" do
+      code, stdout, _ = run.call(["get", "-i", "missing"])
+      code.should eq 1
+      stdout.should start_with "HTTP/1.1 404 Not Found\n"
+      stdout.should end_with %({"path":"/missing"})
+    end
+
+    it "prints nothing for a non 2xx status by default" do
+      run.call(["get", "missing"]).should eq({1, "", ""})
+    end
+
+    it "rejects --all" do
+      code, stdout, stderr = run.call(["get", "-a", "-i", "foo"])
+      code.should eq 1
+      stdout.should be_empty
+      stderr.should contain "Cannot use --all"
+    end
+  end
+
   describe "#run post with nested body" do
     it "produces nested JSON from dot notation" do
       stdin = IO::Memory.new("ignored")

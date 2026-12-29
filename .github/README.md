@@ -24,6 +24,8 @@ Put `bin/git-hub` on your `$PATH`, then configure:
 ## Usage
 
     git hub get user | jq .login
+    git hub get -i user    # headers and body
+    git hub get -I user    # headers only
     git hub post user/repos -- name=myproject private=true
     git hub get repos/myuser/myproject
     git hub release create v1.0.0
