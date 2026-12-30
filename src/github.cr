@@ -51,7 +51,7 @@ class GitHub
   end
 
   # Creates a new resource.
-  def post(collection, body : String | Bytes | IO | Nil)
+  def post(collection, body : String | Bytes | IO?)
     @rest.post(collection, body)
   end
 
@@ -61,7 +61,7 @@ class GitHub
   end
 
   # Sets a resource.
-  def put(resource, body : String | Bytes | IO | Nil)
+  def put(resource, body : String | Bytes | IO?)
     @rest.put(resource, body)
   end
 
@@ -71,7 +71,7 @@ class GitHub
   end
 
   # Modifies a resource.
-  def patch(resource, body : String | Bytes | IO | Nil)
+  def patch(resource, body : String | Bytes | IO?)
     @rest.patch(resource, body)
   end
 
@@ -124,10 +124,10 @@ class GitHub
   # repo.
   def namespace?(path = ".") : String?
     expanded = Path[path].expand(home: true)
-    return nil if File.exists?(expanded / ".git/config")
-    return nil unless expanded.to_s.starts_with?(home.to_s)
+    return if File.exists?(expanded / ".git/config")
+    return unless expanded.to_s.starts_with?(home.to_s)
     relative = expanded.relative_to(home)
-    return nil if relative.to_s.empty? || relative.to_s == "."
+    return if relative.to_s.empty? || relative.to_s == "."
     relative.to_s
   end
 

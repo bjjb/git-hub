@@ -4,7 +4,7 @@ on: [push, pull_request]
 jobs:
   lint:
     runs-on: ubuntu-latest
-    container: crystallang/crystal:1.19.1-alpine
+    container: crystallang/crystal:1.21.0-alpine
     steps:
       - run: git clone --depth 1 $GITHUB_SERVER_URL/$GITHUB_REPOSITORY .
       - run: crystal tool format --check
@@ -14,21 +14,15 @@ jobs:
           path: |
             lib
             bin
-          key: shards-${{ hashFiles('shard.lock') }}
+          key: ameba-${{ hashFiles('shard.lock', '.github/workflows/ci.yml') }}
       - run: shards install
+      - run: test -x bin/ameba || crystal build -o bin/ameba lib/ameba/bin/ameba.cr
       - run: bin/ameba -f json
 
   test:
     runs-on: ubuntu-latest
-    container: crystallang/crystal:1.19.1-alpine
+    container: crystallang/crystal:1.21.0-alpine
     steps:
       - run: git clone --depth 1 $GITHUB_SERVER_URL/$GITHUB_REPOSITORY .
-      - run: apk add --no-cache tar zstd
-      - uses: actions/cache@v5
-        with:
-          path: |
-            lib
-            bin
-          key: shards-${{ hashFiles('shard.lock') }}
       - run: shards install
       - run: crystal spec --tap

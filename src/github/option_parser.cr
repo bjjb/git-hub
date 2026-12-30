@@ -174,10 +174,10 @@ class GitHub
       prog = Path[PROGRAM_NAME].basename
       version = GitHub::VERSION
       op.banner = <<-EOT
-      Usage: #{prog} [options...] COMMAND ...
-          Makes requests to the server at #{uri}.
-      Options:
-      EOT
+        Usage: #{prog} [options...] COMMAND ...
+            Makes requests to the server at #{uri}.
+        Options:
+        EOT
       op.on("-h", "--help", "print this help") { output.puts op; self.done = true }
       op.on("-V", "--version", "print version") { output.puts version; self.done = true }
       op.on("-t TOKEN", "--token TOKEN", "use TOKEN for authentication") do |token|
@@ -197,11 +197,11 @@ class GitHub
       op.separator "Commands:"
       op.on "version", "prints client and/or server version" do
         op.banner = <<-EOT
-        Usage: #{prog} version [client|server]
-            Prints the client version, the server version, or both (the
-            default).
-        Options:
-        EOT
+          Usage: #{prog} version [client|server]
+              Prints the client version, the server version, or both (the
+              default).
+          Options:
+          EOT
         op.unknown_args do |args|
           next if done?
           case args.first?
@@ -225,35 +225,35 @@ class GitHub
       end
       op.on "token", "print the token" do
         op.banner = <<-EOT
-        Usage: #{prog} token
-            Prints the configured token.
-        Options:
-        EOT
+          Usage: #{prog} token
+              Prints the configured token.
+          Options:
+          EOT
         op.unknown_args { output.puts token.call }
       end
       op.on "get", "gets resource" do
         all = false
         show = Show::Body
         op.banner = <<-EOT
-        Usage: #{prog} get [options] RESOURCES -- FILTERS
-            Gets resources from the server in parallel. Common filters can be
-            specified after '--', in the form NAME=VALUE. Each response body is
-            printed to standard out, in order. Exits non-zero if a request gets
-            a non 2xx response. With --head, sends HEAD requests.
-        Examples:
-            # Get the authenticated user
-            #{prog} get user | jq .login
+          Usage: #{prog} get [options] RESOURCES -- FILTERS
+              Gets resources from the server in parallel. Common filters can be
+              specified after '--', in the form NAME=VALUE. Each response body is
+              printed to standard out, in order. Exits non-zero if a request gets
+              a non 2xx response. With --head, sends HEAD requests.
+          Examples:
+              # Get the authenticated user
+              #{prog} get user | jq .login
 
-            # Search for repos
-            #{prog} get search/repositories -- q=crystal+language:crystal
+              # Search for repos
+              #{prog} get search/repositories -- q=crystal+language:crystal
 
-            # List all issues
-            #{prog} get -a repos/owner/repo/issues | jq '.[].title'
+              # List all issues
+              #{prog} get -a repos/owner/repo/issues | jq '.[].title'
 
-            # See when the token expires
-            #{prog} get -I user | grep -i expiration
-        Options:
-        EOT
+              # See when the token expires
+              #{prog} get -I user | grep -i expiration
+          Options:
+          EOT
         op.on("-a", "--all", "fetch all pages") { all = true }
         show_options(op) { |value| show = value }
         op.unknown_args do |args, xargs|
@@ -262,7 +262,7 @@ class GitHub
           parallel(args) do |resource|
             if all
               io = IO::Memory.new
-              self.paginate(resource, q).each.to_json(io)
+              paginate(resource, q).each.to_json(io)
               io.to_s
             else
               render!(show.head? ? head(resource, q) : get(resource, q), show)
@@ -273,18 +273,18 @@ class GitHub
       op.on "post", "creates resources" do
         show = Show::Body
         op.banner = <<-EOT
-        Usage: #{prog} post [options] PATHS -- ATTRIBUTES
-            Creates resources on the server in parallel, one at each path.
-            Common attributes are specified after '--', in the form NAME=VALUE.
-            If no attributes are given, reads a JSON body from standard input.
-        Examples:
-            # Create a new repo
-            #{prog} post user/repos -- name=myproject private=true
+          Usage: #{prog} post [options] PATHS -- ATTRIBUTES
+              Creates resources on the server in parallel, one at each path.
+              Common attributes are specified after '--', in the form NAME=VALUE.
+              If no attributes are given, reads a JSON body from standard input.
+          Examples:
+              # Create a new repo
+              #{prog} post user/repos -- name=myproject private=true
 
-            # Create an issue
-            #{prog} post repos/owner/repo/issues -- title=Bug
-        Options:
-        EOT
+              # Create an issue
+              #{prog} post repos/owner/repo/issues -- title=Bug
+          Options:
+          EOT
         show_options(op) { |value| show = value }
         op.unknown_args do |args, xargs|
           b = resolve_body(xargs, input)
@@ -296,11 +296,11 @@ class GitHub
       op.on "put", "creates/replaces resources" do
         show = Show::Body
         op.banner = <<-EOT
-        Usage: #{prog} put [options] PATHS -- ATTRIBUTES
-            Creates or replaces resources on the server. If no attributes are
-            given, reads a JSON body from standard input.
-        Options:
-        EOT
+          Usage: #{prog} put [options] PATHS -- ATTRIBUTES
+              Creates or replaces resources on the server. If no attributes are
+              given, reads a JSON body from standard input.
+          Options:
+          EOT
         show_options(op) { |value| show = value }
         op.unknown_args do |args, xargs|
           b = resolve_body(xargs, input)
@@ -312,11 +312,11 @@ class GitHub
       op.on "patch", "modifies resources" do
         show = Show::Body
         op.banner = <<-EOT
-        Usage: #{prog} patch [options] PATHS -- CHANGES
-            Modifies resources on the server. If no changes are given, reads
-            a JSON body from standard input.
-        Options:
-        EOT
+          Usage: #{prog} patch [options] PATHS -- CHANGES
+              Modifies resources on the server. If no changes are given, reads
+              a JSON body from standard input.
+          Options:
+          EOT
         show_options(op) { |value| show = value }
         op.unknown_args do |args, xargs|
           b = resolve_body(xargs, input)
@@ -328,10 +328,10 @@ class GitHub
       op.on "delete", "deletes resources" do
         show = Show::Body
         op.banner = <<-EOT
-        Usage: #{prog} delete [options] PATHS
-            Deletes resources from the server, one for each path.
-        Options:
-        EOT
+          Usage: #{prog} delete [options] PATHS
+              Deletes resources from the server, one for each path.
+          Options:
+          EOT
         show_options(op) { |value| show = value }
         op.unknown_args do |args, _|
           parallel(args) do |resource|
@@ -345,14 +345,14 @@ class GitHub
         public = false
         description = ""
         op.banner = <<-EOT
-        Usage: #{prog} push [options] [REMOTE] [REFSPEC...]
-            Pushes to the remote. With --create, creates the repo on
-            GitHub first (private by default).
-        Examples:
-            #{prog} push --create
-            #{prog} push --create --public
-        Options:
-        EOT
+          Usage: #{prog} push [options] [REMOTE] [REFSPEC...]
+              Pushes to the remote. With --create, creates the repo on
+              GitHub first (private by default).
+          Examples:
+              #{prog} push --create
+              #{prog} push --create --public
+          Options:
+          EOT
         op.on("--create", "create the repo on GitHub first") { create = true }
         op.on("--public", "make the repo public (with --create)") { public = true }
         op.on("-d DESC", "--description DESC", "repo description") { |desc| description = desc }
@@ -389,11 +389,11 @@ class GitHub
         show_type = false
         show_path = false
         op.banner = <<-EOT
-        Usage: #{prog} current [options]
-            Prints information about the current working directory's GitHub
-            repo or namespace. Exits non-zero if neither can be determined.
-        Options:
-        EOT
+          Usage: #{prog} current [options]
+              Prints information about the current working directory's GitHub
+              repo or namespace. Exits non-zero if neither can be determined.
+          Options:
+          EOT
         op.on("-q", "--quiet", "exit 0/1 without printing") { quiet = true }
         op.on("-t", "--type", "print 'repo' or 'namespace'") { show_type = true }
         op.on("-p", "--path", "print the owner/repo path") { show_path = true }
@@ -440,14 +440,14 @@ class GitHub
         draft = false
         prerelease = false
         op.banner = <<-EOT
-        Usage: #{prog} release COMMAND [options]
-            Manages releases for the current repo.
-        Commands:
-            create [TAG]   Create a release
-            list           List releases
-            delete TAG     Delete a release
-        Options:
-        EOT
+          Usage: #{prog} release COMMAND [options]
+              Manages releases for the current repo.
+          Commands:
+              create [TAG]   Create a release
+              list           List releases
+              delete TAG     Delete a release
+          Options:
+          EOT
         op.on("-n NAME", "--name NAME", "release name") { |name| release_name = name }
         op.on("-b DESC", "--body DESC", "release body") { |desc| release_body = desc }
         op.on("-a", "--all", "fetch all pages") { all = true }
@@ -478,7 +478,7 @@ class GitHub
           when "list"
             resource = "repos/#{full_name}/releases"
             if all
-              self.paginate(resource).each.to_json(output)
+              paginate(resource).each.to_json(output)
             else
               response = get(resource)
               raise CLI::Error.new(nil, 1) unless response.status.success?
@@ -507,25 +507,25 @@ class GitHub
       op.on "issue", "manages issues" do
         all = false
         op.banner = <<-EOT
-        Usage: #{prog} issue COMMAND [options]
-            Manages issues for the current repo.
-        Commands:
-            list           List open issues
-            NUMBER...      Get specific issues by number
-        Examples:
-            # List open issues
-            #{prog} issue list
+          Usage: #{prog} issue COMMAND [options]
+              Manages issues for the current repo.
+          Commands:
+              list           List open issues
+              NUMBER...      Get specific issues by number
+          Examples:
+              # List open issues
+              #{prog} issue list
 
-            # List all issues across all pages
-            #{prog} issue list -a
+              # List all issues across all pages
+              #{prog} issue list -a
 
-            # Get issue #42
-            #{prog} issue 42
+              # Get issue #42
+              #{prog} issue 42
 
-            # Get issues #1 and #2
-            #{prog} issue 1 2
-        Options:
-        EOT
+              # Get issues #1 and #2
+              #{prog} issue 1 2
+          Options:
+          EOT
         op.on("-a", "--all", "fetch all pages") { all = true }
         op.unknown_args do |args, xargs|
           next if done?
@@ -537,7 +537,7 @@ class GitHub
             q = GitHub.parse_assignments(xargs, {} of String => Array(String))
             resource = "repos/#{full_name}/issues"
             if all
-              self.paginate(resource, q).each.to_json(output)
+              paginate(resource, q).each.to_json(output)
             else
               response = get(resource, q)
               raise CLI::Error.new(nil, 1) unless response.status.success?

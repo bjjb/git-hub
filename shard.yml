@@ -15,5 +15,6 @@ targets:
 development_dependencies:
   ameba:
     github: crystal-ameba/ameba
+    version: ~> 1.7
 
-crystal: ">= 1.19.1"
+crystal: ">= 1.21.0"

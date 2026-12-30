@@ -178,12 +178,12 @@ describe GitHub do
   end
 
   describe "#run" do
-    {% for method in %w(post put patch) %}
-    describe "{{method.id}}" do
+    {% for method in %w[post put patch] %}
+    describe "{{ method.id }}" do
       it "reads JSON from stdin when no attributes are given" do
         stdin = IO::Memory.new(%({"name":"from-stdin"}))
         stdout = IO::Memory.new
-        code = gh.run(["{{method.id}}", "foo"], input: stdin, output: stdout)
+        code = gh.run(["{{ method.id }}", "foo"], input: stdin, output: stdout)
         code.should eq 0
         JSON.parse(stdout.to_s)["body"].should eq %({"name":"from-stdin"})
       end
@@ -191,7 +191,7 @@ describe GitHub do
       it "uses assignments when given after --" do
         stdin = IO::Memory.new("should be ignored")
         stdout = IO::Memory.new
-        code = gh.run(["{{method.id}}", "foo", "--", "name=from-args"], input: stdin, output: stdout)
+        code = gh.run(["{{ method.id }}", "foo", "--", "name=from-args"], input: stdin, output: stdout)
         code.should eq 0
         JSON.parse(stdout.to_s)["body"].should eq %({"name":"from-args"})
       end
@@ -199,7 +199,7 @@ describe GitHub do
       it "sends an empty body when stdin is empty" do
         stdin = IO::Memory.new
         stdout = IO::Memory.new
-        code = gh.run(["{{method.id}}", "foo"], input: stdin, output: stdout)
+        code = gh.run(["{{ method.id }}", "foo"], input: stdin, output: stdout)
         code.should eq 0
       end
 
@@ -207,7 +207,7 @@ describe GitHub do
         stdin = TTYMemory.new
         stdout = IO::Memory.new
         stderr = IO::Memory.new
-        code = gh.run(["{{method.id}}", "foo"], input: stdin, output: stdout, error: stderr)
+        code = gh.run(["{{ method.id }}", "foo"], input: stdin, output: stdout, error: stderr)
         code.should eq 0
         stderr.to_s.should contain "no body"
       end
@@ -221,7 +221,7 @@ describe GitHub do
     before_all do
       Dir.mkdir(tmpdir)
       Dir.cd(tmpdir) do
-        Process.run("git", %w(init))
+        Process.run("git", %w[init])
         Process.run("git", ["remote", "add", "origin", "git@github.com:bjjb/new-repo.git"])
       end
     end
@@ -265,7 +265,7 @@ describe GitHub do
     before_all do
       Dir.mkdir(tmpdir)
       Dir.cd(tmpdir) do
-        Process.run("git", %w(init))
+        Process.run("git", %w[init])
         Process.run("git", ["remote", "add", "origin", "https://github.com/bjjb/git-hub.git"])
       end
     end
@@ -293,7 +293,7 @@ describe GitHub do
     before_all do
       Dir.mkdir(tmpdir)
       Dir.cd(tmpdir) do
-        Process.run("git", %w(init))
+        Process.run("git", %w[init])
         Process.run("git", ["remote", "add", "origin", "https://github.com/bjjb/git-hub.git"])
       end
     end
@@ -361,7 +361,7 @@ describe GitHub do
       {code, stdout.to_s, stderr.to_s}
     end
 
-    %w(get post put patch delete).each do |method|
+    %w[get post put patch delete].each do |method|
       it "prints the headers and the body for #{method} -i" do
         code, stdout, _ = run.call([method, "-i", "foo"])
         code.should eq 0
@@ -372,7 +372,7 @@ describe GitHub do
       end
     end
 
-    %w(post put patch delete).each do |method|
+    %w[post put patch delete].each do |method|
       it "prints only the headers for #{method} -I" do
         code, stdout, _ = run.call([method, "-I", "foo"])
         code.should eq 0
@@ -403,7 +403,7 @@ describe GitHub do
       run.call(["get", "missing"]).should eq({1, "", ""})
     end
 
-    %w(get post put patch).each do |method|
+    %w[get post put patch].each do |method|
       it "fails for #{method} if one of many requests fails, and prints the others" do
         run.call([method, "a", "missing", "b"]).should eq({1, %({"path":"/a"}{"path":"/b"}), ""})
       end
@@ -417,7 +417,7 @@ describe GitHub do
       code, stdout, stderr = run.call(["get", "-i", "a", "missing", "b"])
       code.should eq 1
       stderr.should be_empty
-      stdout.scan(/HTTP\/1\.1 (\d+)/).map(&.[1]).should eq %w(200 404 200)
+      stdout.scan(/HTTP\/1\.1 (\d+)/).map(&.[1]).should eq %w[200 404 200]
     end
 
     it "rejects --all" do
@@ -454,7 +454,7 @@ describe GitHub do
     before_all do
       Dir.mkdir(tmpdir)
       Dir.cd(tmpdir) do
-        Process.run("git", %w(init))
+        Process.run("git", %w[init])
         Process.run("git", Process.parse_arguments("config #{name}.uri #{uri}"))
         Process.run("git", Process.parse_arguments("config #{name}.tokencmd 'printf #{token}'"))
         Process.run("git", Process.parse_arguments("config #{name}.home #{home}"))

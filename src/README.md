@@ -11,7 +11,7 @@ Source code for `git-hub`.
 - Minimal requires — nested files should only require
   what they need
 - Run `crystal tool format` before considering work done
-- Follow all ameba guidelines (`bin/ameba`)
+- Follow all ameba guidelines (`make lint`)
 
 ## Layout
 

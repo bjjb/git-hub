@@ -1,5 +1,5 @@
 API = src/github/api.json
-AMEBA = lib/ameba/bin/ameba
+AMEBA = bin/ameba
 
 .PHONY: format lint spec build clean
 
@@ -9,7 +9,7 @@ format:
 	crystal tool format
 
 lint: $(AMEBA)
-	lib/ameba/bin/ameba --all
+	$(AMEBA)
 
 spec: $(API)
 	crystal spec
@@ -23,5 +23,7 @@ clean:
 $(API):
 	curl -sL -o $@ https://raw.githubusercontent.com/github/rest-api-description/main/descriptions/api.github.com/api.github.com.json
 
-$(AMEBA):
+$(AMEBA): shard.lock
 	shards install
+	mkdir -p bin
+	crystal build -o $@ lib/ameba/bin/ameba.cr

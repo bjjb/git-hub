@@ -16,7 +16,7 @@ class GitHub::REST
   def initialize(@uri : URI, token : -> String, user_agent = "bjjb/git-hub/rest")
     @pool = Pool.new(@uri) do |http|
       http.before_request do |request|
-        unless %w(GET HEAD DELETE).includes?(request.method.upcase)
+        unless %w[GET HEAD DELETE].includes?(request.method.upcase)
           request.headers["Content-Type"] = "application/json"
         end
         request.headers["User-Agent"] = user_agent

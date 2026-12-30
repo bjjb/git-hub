@@ -51,7 +51,7 @@ puts gh.get("user").body
     shards install
     crystal spec
     crystal tool format .
-    bin/ameba
+    make lint
 
 See [CI][] for how the pipeline works.
 
@@ -97,13 +97,13 @@ directly — no third-party actions except
 **Jobs:**
 
 - **lint** — checks formatting (`crystal tool format`)
-  and runs [ameba][] with all rules enabled
+  and runs [ameba][] with the rules in `.ameba.yml`
 - **test** — runs the spec suite with TAP output
 
-Both jobs cache `lib/` and `bin/` keyed on
-`shard.lock`. The first run after a dependency change
-will be slow (~60s to build ameba); subsequent runs
-restore from cache.
+The lint job builds ameba from `lib/`, and caches `lib/`
+and `bin/`. The cache key is a hash of `shard.lock` and
+`workflows/ci.yml`. The first run after a change to one
+of these files is slow, because it builds ameba.
 
 The Crystal version is pinned in the container image
 tag in `workflows/ci.yml`. Bump it to match the

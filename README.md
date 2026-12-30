@@ -47,7 +47,7 @@ puts gh.get("user").body
     shards install
     crystal spec
     crystal tool format .
-    bin/ameba
+    make lint
 
 ## Contributing
 
