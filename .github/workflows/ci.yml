@@ -16,7 +16,7 @@ jobs:
             bin
           key: ameba-${{ hashFiles('shard.lock', '.github/workflows/ci.yml') }}
       - run: shards install
-      - run: test -x bin/ameba || crystal build -o bin/ameba lib/ameba/bin/ameba.cr
+      - run: mkdir -p bin && test -x bin/ameba || crystal build -o bin/ameba lib/ameba/bin/ameba.cr
       - run: bin/ameba -f json
 
   test:
